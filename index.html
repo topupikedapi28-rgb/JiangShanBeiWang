@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport"
 content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>江山北望 V0.4</title>
+<title>江山北望 V0.5 · 山河入画</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -296,7 +296,172 @@ h2{
 }
 small{font-size:1.15cqw;color:#aec3a9}
 </style>
-</head>
+<style>
+html,body{
+ width:100%!important;
+ height:100%!important;
+ overflow:hidden!important;
+ overscroll-behavior:none;
+ margin:0!important;
+ padding:0!important;
+ background:#101817!important;
+}
+
+body{
+ display:block!important;
+ position:fixed!important;
+ inset:0!important;
+}
+
+#game{
+ position:absolute!important;
+ margin:0!important;
+ max-width:none!important;
+ max-height:none!important;
+ aspect-ratio:auto!important;
+ transform-origin:center center!important;
+ overflow:hidden!important;
+ touch-action:none!important;
+}
+
+#world{
+ width:100%!important;
+ height:100%!important;
+ image-rendering:pixelated;
+}
+
+#profile{
+ background:linear-gradient(
+ 90deg,#101918f2 70%,transparent)!important;
+}
+
+#task{
+ font-size:1.48cqw!important;
+ letter-spacing:.035em;
+}
+
+#stick{
+ width:14.5cqw!important;
+ left:4.5%!important;
+ bottom:6%!important;
+ background:radial-gradient(
+ #48594e75,#17201fb5)!important;
+ box-shadow:inset 0 0 12px #0007;
+}
+
+#knob{
+ background:radial-gradient(
+ circle at 35% 30%,#eddbad,#8d7954)!important;
+ box-shadow:0 4px 12px #0007;
+}
+
+#fullscreen05{
+ position:absolute;
+ top:3%;
+ right:8%;
+ width:4.5cqw;
+ height:4.5cqw;
+ color:#f5dfaa;
+ border:1px solid #bc9b62;
+ border-radius:50%;
+ background:#1a241fdd;
+ font-size:2.2cqw;
+ padding:0;
+ z-index:5;
+ pointer-events:auto;
+}
+
+#date{
+ right:14%!important;
+}
+
+#launch05{
+ position:absolute;
+ inset:0;
+ z-index:100;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ background:radial-gradient(
+ ellipse at 50% 30%,#345446f8,#0b1919fa);
+ color:#f1d49a;
+ text-align:center;
+}
+
+#launch05 h1{
+ font-family:STKaiti,KaiTi,serif;
+ font-size:6.3cqw;
+ font-weight:normal;
+ letter-spacing:.25em;
+ margin:0 0 1cqw;
+ text-shadow:0 5px 20px #0008;
+}
+
+#launch05 p{
+ font-size:1.6cqw;
+ letter-spacing:.3em;
+ color:#bfc9a9;
+}
+
+#launch05 button{
+ margin-top:2cqw;
+ padding:1cqw 4cqw;
+ font-size:1.8cqw;
+ background:#9a7739;
+ border:1px solid #efd39b;
+ color:#fff3d6;
+}
+
+#launch05 small{
+ font-size:1.2cqw;
+ margin-top:1.5cqw;
+ color:#a8beae;
+}
+
+#inspect05{
+ position:absolute;
+ bottom:3%;
+ left:50%;
+ transform:translateX(-50%);
+ padding:.55cqw 1.3cqw;
+ font-size:1.38cqw;
+ background:#17261ee8;
+ color:#ead4a0;
+ border:1px solid #be9e62;
+ display:none;
+ z-index:4;
+ pointer-events:auto;
+}
+
+#version{
+ font-size:1cqw!important;
+}
+
+#panel.title #box{
+ max-height:98%!important;
+ padding:1cqw 2cqw!important;
+}
+
+#panel.title h2{
+ font-size:4.7cqw!important;
+}
+
+#panel.title button{
+ padding:.45em!important;
+}
+
+#storyCard{
+ background:linear-gradient(
+ 140deg,#f1e6cc,#dfcfad)!important;
+}
+
+#bubble{
+ box-shadow:
+ 0 4px 12px #0004,
+ inset 0 0 12px #ad875c1f!important;
+}
+</style></head>
 
 <body>
 <main id="game">
@@ -358,7 +523,7 @@ const C=$("world");
 const g=C.getContext("2d");
 g.imageSmoothingEnabled=false;
 
-const W=836,H=440;
+let W=836,H=440;
 const PI=Math.PI;
 const SAVE="JSBW_04";
 const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
@@ -2074,9 +2239,9 @@ C.onpointerdown=e=>{
  }
  if(mode!=="play"||transition)return;
 
- let b=C.getBoundingClientRect();
- let x=(e.clientX-b.left)*W/b.width;
- let y=(e.clientY-b.top)*H/b.height;
+ let point05=window.jsbwPoint05(C,e);
+    let x=point05.x*W/point05.w;
+    let y=point05.y*H/point05.h;
 
  for(let n of S.npcs){
   if(!n.life||n.map!==S.map)continue;
@@ -2376,7 +2541,8 @@ function render(){
   actor(g,p[0],p[1],P);
  });
 
- list.sort((a,b)=>a.depth-b.depth);
+ if(window.jsbwAddDecor05)window.jsbwAddDecor05(list);
+    list.sort((a,b)=>a.depth-b.depth);
  list.forEach(o=>o.draw());
 
  if(path.length){
@@ -2414,6 +2580,742 @@ function frame(t){
 }
 
 home();
+(function installLandscape05(){
+ "use strict";
+
+ const root=document.getElementById("game");
+
+ let rotated=false;
+ let vw=0,vh=0;
+ let inspection=null;
+ let groundCache=new Map();
+
+ const launch=document.createElement("div");
+ launch.id="launch05";
+ launch.innerHTML=`
+ <h1>江山北望</h1>
+ <p>山河万里　兴亡几度</p>
+ <button id="enter05">点击进入游戏</button>
+ <small>横屏全屏模式 · V0.5 山河入画</small>
+ `;
+ root.appendChild(launch);
+
+ const fullscreen=document.createElement("button");
+ fullscreen.id="fullscreen05";
+ fullscreen.textContent="⛶";
+ $("hud").appendChild(fullscreen);
+
+ const inspect=document.createElement("button");
+ inspect.id="inspect05";
+ inspect.textContent="调查";
+ root.appendChild(inspect);
+
+ function resize05(){
+  const width=window.innerWidth;
+  const height=window.innerHeight;
+
+  rotated=height>width;
+  vw=Math.max(width,height);
+  vh=Math.min(width,height);
+
+  root.style.width=vw+"px";
+  root.style.height=vh+"px";
+
+  if(rotated){
+   root.style.left=(width-vw)/2+"px";
+   root.style.top=(height-vh)/2+"px";
+   root.style.transform="rotate(90deg)";
+  }else{
+   root.style.left="0";
+   root.style.top="0";
+   root.style.transform="none";
+  }
+
+  // 动态调整可见范围，防止人物被横向拉伸
+  W=Math.round(H*vw/vh);
+  C.width=W;
+  C.height=H;
+  g.imageSmoothingEnabled=false;
+
+  if(P)cameraTo(true);
+ }
+
+ async function enterFullscreen(){
+  try{
+   if(!document.fullscreenElement){
+    if(document.documentElement.requestFullscreen){
+     await document.documentElement.requestFullscreen({
+      navigationUI:"hide"
+     });
+    }else if(document.documentElement.webkitRequestFullscreen){
+     document.documentElement.webkitRequestFullscreen();
+    }
+   }
+  }catch(e){
+   try{
+    if(document.documentElement.requestFullscreen){
+     await document.documentElement.requestFullscreen();
+    }
+   }catch(ignore){}
+  }
+
+  try{
+   if(screen.orientation&&screen.orientation.lock){
+    await screen.orientation.lock("landscape");
+   }
+  }catch(e){}
+
+  resize05();
+  setTimeout(resize05,350);
+ }
+
+ $("enter05").onclick=()=>{
+  launch.remove();
+  enterFullscreen();
+ };
+
+ fullscreen.onclick=()=>enterFullscreen();
+
+ window.addEventListener("resize",resize05);
+ window.addEventListener("orientationchange",()=>{
+  setTimeout(resize05,250);
+ });
+
+ document.addEventListener("fullscreenchange",resize05);
+
+ if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",resize05);
+ }
+
+ // 旋转坐标转换
+ // 返回交互控件内的局部逻辑坐标
+ window.jsbwPoint05=function(element,event){
+  let b=element.getBoundingClientRect();
+
+  if(rotated){
+   return{
+    x:event.clientY-b.top,
+    y:b.right-event.clientX,
+    w:b.height,
+    h:b.width
+   };
+  }
+
+  return{
+   x:event.clientX-b.left,
+   y:event.clientY-b.top,
+   w:b.width,
+   h:b.height
+  };
+ };
+
+ // 重新绑定拖动摇杆
+ function stickUpdate05(e){
+  if(mode!=="play"||transition||stickId!==e.pointerId)return;
+
+  let p=window.jsbwPoint05($("stick"),e);
+
+  let dx=p.x-p.w/2;
+  let dy=p.y-p.h/2;
+  let radius=p.w*.34;
+  let distance=Math.hypot(dx,dy);
+  let strength=Math.min(1,distance/radius);
+
+  let angle=Math.atan2(dy,dx);
+  let snapped=Math.round(angle/(Math.PI/4))*Math.PI/4;
+
+  if(strength<.12){
+   joy={x:0,y:0};
+  }else{
+   joy={
+    x:Math.cos(snapped)*strength,
+    y:Math.sin(snapped)*strength
+   };
+  }
+
+  $("knob").style.transform=
+  "translate("+
+  Math.cos(angle)*strength*radius+"px,"+
+  Math.sin(angle)*strength*radius+"px)";
+ }
+
+ $("stick").onpointerdown=e=>{
+  if(mode!=="play"||transition||stickId!==null)return;
+  stickId=e.pointerId;
+  $("stick").setPointerCapture(e.pointerId);
+  path=[];
+  afterWalk=null;
+  stickUpdate05(e);
+ };
+
+ $("stick").onpointermove=stickUpdate05;
+
+ // ---------- 精细化场景物件 ----------
+ function px(x,y,w,h,color){
+  R(g,x,y,w,h,color);
+ }
+
+ function shadow(x,y,w,h){
+  oval(g,x+4,y,w,h,"#24251c35");
+  oval(g,x+1,y,w*.65,h*.65,"#181b183b");
+ }
+
+ function bronze(x,y,scale=1){
+  let p=proj(x,y);
+
+  g.save();
+  g.translate(p[0],p[1]);
+  g.scale(scale,scale);
+
+  shadow(0,0,24,7);
+
+  // 鼎足
+  for(let side of [-1,1]){
+   px(side*11-3,-18,6,18,"#263b35");
+   px(side*11-2,-17,3,16,"#657867");
+   px(side*11-3,-4,7,3,"#3d584a");
+  }
+
+  px(-3,-17,6,18,"#374b41");
+
+  // 鼎身
+  oval(g,0,-24,20,16,"#273d35");
+  oval(g,-2,-26,17,13,"#587564");
+  oval(g,-4,-27,10,10,"#708675");
+
+  // 纹饰
+  for(let i=-15;i<16;i+=6){
+   px(i,-30,4,2,"#354e42");
+   px(i,-28,2,4,"#354e42");
+   px(i+3,-28,2,3,"#354e42");
+   px(i+1,-25,4,1,"#a48f61");
+  }
+
+  // 鼎耳
+  for(let v of [-18,13]){
+   px(v,-49,6,16,"#35483b");
+   px(v+1,-48,4,13,"#84947c");
+   px(v+2,-46,2,9,"#3c503f");
+  }
+
+  // 鼎口
+  oval(g,0,-36,23,8,"#263f34");
+  oval(g,0,-37,21,6,"#8a9c7e");
+  oval(g,0,-37,17,4,"#293c30");
+  px(-13,-40,10,1,"#c1b580");
+
+  g.restore();
+ }
+
+ // 陶器
+ pot=function(x,y){
+  let p=proj(x,y);
+  let a=p[0],b=p[1];
+
+  shadow(a,b,19,6);
+
+  oval(g,a,b-19,18,20,"#583329");
+  oval(g,a-2,b-20,15,18,"#a06a48");
+  oval(g,a-4,b-21,11,16,"#b87d59");
+
+  px(a-11,b-35,22,9,"#804b36");
+
+  oval(g,a,b-35,14,5,"#563125");
+  oval(g,a,b-36,13,4,"#c28c65");
+  oval(g,a,b-36,10,3,"#3c2a22");
+
+  px(a-16,b-22,31,2,"#70412c");
+  px(a-14,b-17,28,2,"#e0ad72");
+  px(a-14,b-15,28,1,"#75462e");
+
+  for(let i=-10;i<=10;i+=5){
+   px(a+i,b-20,3,2,"#edc28a");
+  }
+
+  px(a-11,b-29,3,5,"#d8a177");
+  px(a-12,b-13,2,5,"#dea97b");
+ };
+
+ // 竹篮与谷物
+ basket=function(x,y){
+  let p=proj(x,y);
+  let a=p[0],b=p[1];
+
+  shadow(a,b,22,7);
+
+  poly(g,[
+   [a-18,b-24],[a+18,b-24],
+   [a+14,b-3],[a+9,b],
+   [a-12,b-1],[a-16,b-6]
+  ],"#a97542","#4a3423");
+
+  for(let j=0;j<6;j++){
+   let off=j%2?2:0;
+
+   for(let k=-15;k<14;k+=5){
+    px(a+k+off,b-22+j*3,4,2,
+     (j+k)%2?"#be9258":"#815b35");
+   }
+  }
+
+  oval(g,a,b-24,19,7,"#5b4128");
+  oval(g,a,b-25,17,6,"#cfaa6a");
+
+  for(let i=0;i<58;i++){
+   let angle=noise(i,x)*Math.PI*2;
+   let r=noise(i,y)*15;
+
+   px(a+Math.cos(angle)*r,
+    b-27+Math.sin(angle)*r*.36,
+    2+noise(i,7),2,
+    ["#dec779","#bf9f4e","#9c773c","#e9ce83"][i%4]);
+  }
+
+  px(a-15,b-19,29,1,"#ddaf70");
+  px(a-12,b-5,25,1,"#67482c");
+ };
+
+ // 木案
+ stool=function(x,y){
+  for(let a of [-.68,.58]){
+   for(let b of [-.22,.15]){
+    block(x+a,y+b,.1,.1,15,
+     "#9e6942","#67442d","#4f3223");
+   }
+  }
+
+  block(x-.85,y-.4,1.7,.8,5,
+   "#aa794e","#70442b","#55301e",15);
+
+  for(let i=0;i<6;i++){
+   L(proj(x-.77,y-.3+i*.11,21),
+    proj(x+.77,y-.3+i*.11,21),"#77533977");
+  }
+
+  // 简牍
+  plane(x-.5,y-.22,.8,.46,22,
+    "#d2b47a","#7e6544");
+
+  for(let i=0;i<8;i++){
+   L(proj(x-.46+i*.09,y-.2,23),
+    proj(x-.46+i*.09,y+.2,23),
+    "#8d693e");
+  }
+
+  L(proj(x-.48,y-.09,24),
+    proj(x+.28,y-.09,24),"#503a28");
+
+  L(proj(x-.48,y+.09,24),
+    proj(x+.28,y+.09,24),"#503a28");
+ };
+
+ function chest(x,y){
+  let q=proj(x,y);
+
+  shadow(q[0],q[1],32,8);
+
+  block(x-.55,y-.34,1.1,.68,23,
+   "#a97a4d","#785032","#57371f");
+
+  block(x-.58,y-.37,1.16,.74,6,
+   "#bd8d5b","#815530","#664329",23);
+
+  for(let v of [-.38,.32]){
+   L(proj(x+v,y-.35,30),
+    proj(x+v,y+.35,30),"#453c31",3);
+
+   L(proj(x+v,y+.35,29),
+    proj(x+v,y+.35,1),"#42372c",3);
+  }
+
+  let lock=proj(x,y+.35,16);
+  px(lock[0]-3,lock[1]-3,6,7,"#bea65f");
+  px(lock[0]-1,lock[1]-1,2,3,"#564629");
+ }
+
+ function cloth(x,y){
+  for(let i=0;i<3;i++){
+   let a=["#45627a","#93704a","#82443c"][i];
+   let b=["#2a4353","#6a4a31","#532f2b"][i];
+
+   block(x-.58+i*.04,y-.3,
+    1.12,.62,5,a,b,b,5*i);
+
+   L(proj(x-.5,y-.26,5*i+6),
+    proj(x+.46,y-.26,5*i+6),"#d4bf9066");
+  }
+ }
+
+ function sack(x,y){
+  let p=proj(x,y);
+
+  shadow(p[0],p[1],25,7);
+
+  oval(g,p[0],p[1]-15,23,15,"#725b3e");
+  oval(g,p[0]-2,p[1]-16,20,14,"#b49b6c");
+  oval(g,p[0]-5,p[1]-17,13,11,"#c6af7f");
+
+  px(p[0]-5,p[1]-33,10,7,"#ad915d");
+  px(p[0]-7,p[1]-30,14,3,"#634a2c");
+
+  for(let i=0;i<6;i++){
+   px(p[0]-17+i*5,p[1]-15,3,1,"#8b744d");
+  }
+ }
+
+ function barrel(x,y){
+  let p=proj(x,y);
+
+  shadow(p[0],p[1],19,6);
+
+  px(p[0]-15,p[1]-33,30,30,"#704628");
+
+  for(let i=0;i<6;i++){
+   px(p[0]-14+i*5,p[1]-32,4,29,
+    i%2?"#9b6c41":"#b08050");
+  }
+
+  for(let h of [-28,-10]){
+   px(p[0]-16,p[1]+h,32,3,"#493d32");
+   px(p[0]-15,p[1]+h,30,1,"#756553");
+  }
+
+  oval(g,p[0],p[1]-33,16,6,"#c39b6c");
+  oval(g,p[0],p[1]-33,12,4,"#54402a");
+ }
+
+ function shrub(x,y){
+  let p=proj(x,y);
+
+  shadow(p[0],p[1],23,5);
+
+  for(let i=0;i<65;i++){
+   let a=noise(i,x)*Math.PI*2;
+   let v=noise(i,y)*20;
+
+   px(p[0]+Math.cos(a)*v,
+    p[1]-10+Math.sin(a)*v*.45,
+    3+noise(i,7)*3,4,
+    ["#37553b","#577c41","#66894b","#8da856"][i%4]);
+  }
+ }
+
+ function stone(x,y){
+  let p=proj(x,y);
+  shadow(p[0],p[1],15,5);
+
+  poly(g,[
+   [p[0]-13,p[1]-3],
+   [p[0]-7,p[1]-14],
+   [p[0]+5,p[1]-17],
+   [p[0]+14,p[1]-7],
+   [p[0]+8,p[1]]
+  ],"#858779","#52594e");
+
+  poly(g,[
+   [p[0]-11,p[1]-6],
+   [p[0]-7,p[1]-14],
+   [p[0]+5,p[1]-16],
+   [p[0]+2,p[1]-10]
+  ],"#b4b5a3");
+ }
+
+ function banner(x,y){
+  let p=proj(x,y);
+
+  shadow(p[0],p[1],12,4);
+
+  px(p[0]-2,p[1]-104,4,104,"#543d2b");
+  px(p[0]-1,p[1]-104,1,104,"#b1854d");
+  px(p[0]-3,p[1]-110,6,7,"#c4a35e");
+
+  for(let i=0;i<36;i++){
+   let dy=Math.round(Math.sin(time*2+i*.15)*3);
+
+   px(p[0]+i,p[1]-99+dy,
+    1,47-i%3,
+    i===35?"#d2ac64":
+    i%8===0?"#a94434":"#8b322a");
+  }
+
+  label(p[0]+18,p[1]-70,"鲁","#f2cf83",17);
+ }
+
+ function awning(x,y,color){
+  let corners=[
+   [x-1.2,y-.8],[x+1.2,y-.8],
+   [x-1.2,y+.8],[x+1.2,y+.8]
+  ];
+
+  for(let [u,v] of corners){
+   block(u,v,.07,.07,76,
+    "#9f7047","#795032","#4f3426");
+  }
+
+  let a=proj(x-1.4,y-1,85);
+  let b=proj(x+1.4,y-1,85);
+  let d=proj(x-1.4,y+1,75);
+  let e=proj(x+1.4,y+1,75);
+
+  poly(g,[a,b,e,d],color,"#382e28");
+
+  for(let i=0;i<10;i++){
+   let t=i/10;
+   L([
+    a[0]+(b[0]-a[0])*t,
+    a[1]+(b[1]-a[1])*t
+   ],[
+    d[0]+(e[0]-d[0])*t,
+    d[1]+(e[1]-d[1])*t
+   ],"#e6d5a428",2);
+  }
+
+  L(a,b,"#523624",4);
+  L(a,d,"#523624",3);
+  L(d,e,"#60422e",3);
+  L(e,b,"#493326",3);
+ }
+
+ // ---------- 场景物件清单 ----------
+ const decorations={
+  yard:[
+   [9.5,6.5,"青铜鼎",bronze],
+   [14.7,6.3,"青铜鼎",bronze],
+   [8.4,7.3,"鲁国旌旗",banner],
+   [16,7.3,"鲁国旌旗",banner],
+   [6.5,17.8,"木桶",barrel],
+   [7.3,17.9,"储物木箱",chest],
+   [5.9,18.3,"麻袋",sack],
+   [4.6,18.2,"陶罐",pot],
+   [8.8,10.2,"灌木",shrub],
+   [7.6,10.4,"山石",stone],
+   [18.7,10.3,"灌木",shrub],
+   [19.2,10.5,"山石",stone],
+   [22.8,7.7,"陶罐",pot],
+   [23.6,7.8,"草木",shrub],
+   [13.3,19,"山石",stone],
+   [15.4,20.3,"旗帜",banner],
+   [22.8,20.3,"旗帜",banner],
+   [10.5,16.4,"灌木",shrub],
+   [4.7,21.2,"灌木",shrub],
+   [23.5,21.8,"灌木",shrub]
+  ],
+
+  hall:[
+   [4,3.6,"青铜礼器",bronze],
+   [10,3.6,"青铜礼器",bronze],
+   [4.7,6,"木案与简牍",stool],
+   [9.8,5.7,"木案与简牍",stool],
+   [2,7,"陶罐",pot],
+   [12.4,7,"陶罐",pot],
+   [3.8,11,"储物木箱",chest],
+   [10.4,10.5,"礼器",bronze]
+  ],
+
+  room:[
+   [3.3,6,"陶罐",pot],
+   [6.5,6.5,"折叠衣物",cloth],
+   [10.8,4,"储物木箱",chest],
+   [9.1,7,"木案与简牍",stool],
+   [11.5,5.8,"青铜器",bronze],
+   [4,8.6,"木桶",barrel]
+  ],
+
+  store:[
+   [3.4,8.5,"粮袋",sack],
+   [4.2,8.5,"粮袋",sack],
+   [5.1,8.8,"粮袋",sack],
+   [6,10,"粮食筐",basket],
+   [5.5,10.6,"粮袋",sack],
+   [10,9.5,"储物木箱",chest],
+   [11.4,9.5,"储物木箱",chest],
+   [12.3,8.2,"陶制储藏器",pot],
+   [8,4.2,"木案与简牍",stool],
+   [3,5,"木桶",barrel]
+  ],
+
+  market:[
+   [4,4,"粮食摊棚",(x,y)=>awning(x,y,"#79533d")],
+   [7,4,"陶器摊棚",(x,y)=>awning(x,y,"#536d70")],
+   [10,4,"织物摊棚",(x,y)=>awning(x,y,"#774239")],
+   [3.3,5.4,"粟米筐",basket],
+   [4.5,5.5,"谷物筐",basket],
+   [6.7,5.4,"陶罐",pot],
+   [7.4,5.5,"陶器",pot],
+   [9.7,5.4,"麻布",cloth],
+   [10.5,5.4,"丝织物",cloth],
+   [12,7,"木质货箱",chest],
+   [3,9,"木桶",barrel],
+   [4.4,10.5,"粮食筐",basket],
+   [5.2,10.7,"粮袋",sack],
+   [10.6,10.8,"木箱",chest],
+   [2.6,12,"陶罐",pot]
+  ]
+ };
+
+ const descriptions={
+  "青铜鼎":"三足承腹，器身可见青绿色泽。礼器也是身份与礼制的重要象征。",
+  "青铜礼器":"用于礼仪活动的青铜器。器物的使用与身份、场合密切相关。",
+  "鲁国旌旗":"旗帜随风而动。这里使用的是游戏原创的鲁国视觉标识。",
+  "木案与简牍":"数枚简牍整齐排列在木案上，记录着近日需要处理的事务。",
+  "粮袋":"麻制袋中储存着粮食，是维持城邑运转的重要资源。",
+  "粮食筐":"竹编的粮筐中装有谷物，可以看到零散的谷粒。",
+  "粟米筐":"金黄色的谷物堆放在竹筐中。",
+  "陶罐":"陶土烧成的储藏器，罐身仍留有细密纹路。",
+  "储物木箱":"木板拼合而成的木箱，用于收纳宫中的物品。",
+  "木桶":"木片拼合的容器，外部以束箍固定。",
+  "折叠衣物":"整理好的衣物放在一旁。",
+  "麻布":"市中出售的织物，质地较为朴素。",
+  "丝织物":"相较普通织物，质地更加细腻。",
+  "灌木":"新叶尚嫩，风吹过时传来轻微的沙沙声。",
+  "山石":"一块略显粗糙的石头，表面有经年累月留下的痕迹。"
+ };
+
+ // ---------- 地面质感 ----------
+ const oldGround=ground;
+
+ ground=function(){
+  oldGround();
+
+  let outside=S.map==="yard"||S.map==="market";
+  let size=S.map==="yard"?27:15;
+
+  if(outside){
+
+   // 地面零散石粒、草叶
+   for(let i=0;i<400;i++){
+    let x=noise(i,31)*size;
+    let y=noise(i,77)*size;
+    let p=proj(x,y);
+
+    if(p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;
+
+    if(i%5===0){
+     px(p[0],p[1],3,2,"#62563c42");
+     px(p[0]+1,p[1]-1,2,1,"#d7c79366");
+    }else{
+     px(p[0],p[1],2,1,"#e4ca9155");
+    }
+   }
+
+   // 树下落叶
+   if(S.map==="yard"){
+    for(let [x,y] of trees){
+     for(let i=0;i<14;i++){
+      let a=noise(i,x)*Math.PI*2;
+      let r=noise(i,y)*1.5;
+      let p=proj(
+       x+Math.cos(a)*r,
+       y+Math.sin(a)*r
+      );
+
+      px(p[0],p[1],3,1,
+       i%2?"#9d7c3e":"#b7a45c");
+
+      if(i%3===0)px(p[0]+2,p[1]+1,2,1,"#8c753d");
+     }
+    }
+   }
+
+  }else{
+   // 室内铺席
+   if(S.map==="room"){
+    plane(6,6,2,3,1,"#c1aa71","#826442");
+
+    for(let i=0;i<18;i++){
+     L(proj(6.1,6.1+i*.15,2),
+       proj(7.9,6.1+i*.15,2),
+       i%2?"#96784c":"#d1ba80");
+    }
+   }
+
+   // 室内墙面下沿装饰
+   for(let i=1;i<14;i++){
+    L(proj(i,1,3),proj(i+1,1,3),"#68442e",2);
+   }
+  }
+ };
+
+ window.jsbwAddDecor05=function(list){
+  let objects=decorations[S.map]||[];
+
+  for(let [x,y,name,fn] of objects){
+   let p=proj(x,y);
+
+   if(p[0]<-180||p[0]>W+180||
+      p[1]<-100||p[1]>H+180)continue;
+
+   list.push({
+    depth:x+y-.03,
+    draw:()=>{
+     g.save();
+
+     // 避免大型装饰完全遮住角色
+     if(Math.hypot(x-P.x,y-P.y)<.7&&
+       name.includes("摊棚")){
+      g.globalAlpha=.45;
+     }
+
+     fn(x,y);
+     g.restore();
+    }
+   });
+  }
+ };
+
+ const oldTick=tick;
+
+ tick=function(dt){
+  oldTick(dt);
+
+  if(mode!=="play"||transition){
+   inspect.style.display="none";
+   return;
+  }
+
+  let nearby=(decorations[S.map]||[])
+   .map(v=>({
+    x:v[0],y:v[1],name:v[2],
+    d:Math.hypot(P.x-v[0],P.y-v[1])
+   }))
+   .filter(v=>v.d<1.15)
+   .sort((a,b)=>a.d-b.d);
+
+  inspection=nearby[0]||null;
+
+  if(inspection){
+   inspect.style.display="block";
+   inspect.textContent="调查 · "+inspection.name;
+  }else{
+   inspect.style.display="none";
+  }
+ };
+
+ inspect.onclick=()=>{
+  if(!inspection||mode!=="play")return;
+
+  let description=descriptions[inspection.name]||
+   "这件物品属于"+places[S.map]+"的日常陈设。";
+
+  popup(inspection.name,
+   "<p>"+description+"</p>"+
+   "<small>场景调查 · 春秋 · 鲁国</small>",
+   [["结束查看",play]]);
+ };
+
+ // 改善原有NPC头顶气泡位置
+ const oldBubble=bubble;
+
+ bubble=function(n,text){
+  oldBubble(n,text);
+  inspect.style.display="none";
+ };
+
+ document.getElementById("version").textContent=
+  "江山北望 V0.5 · 山河入画";
+
+ resize05();
+})();
 requestAnimationFrame(frame);
 </script>
 </body>
